@@ -17,6 +17,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 
 let D, hist = [], turk = [], players = [], others = [], regs = [], grid = null, fillCv = null;
 let view = {cx: 100, cy: 100, s: 4}, W = 0, H = 0, dpr = 1;
+let winEntry = null, winHours = 0;
 let sel = null, hover = null, filter = '', pinPlayer = null, hiAlly = -1, tab = 'players', chartRegion = null;
 let reach = {on: true, speed: 28, hours: 3, union: false};
 const playerCol = new Map(), regionCol = new Map();
@@ -211,6 +212,25 @@ function setInfo() {
 // ---------- panels ----------
 function setTab(t) { tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); buildPanel(); }
 const ext = {tabs: {}, overlays: [], hovers: [], clicks: []};
+// ---- selectable comparison window: any older entry of history.json can be the baseline ----
+const latestT = () => Date.parse(hist[hist.length - 1].t);
+function windowOptions() { return hist.slice(0, -1).map(e => ({t: e.t, days: (latestT() - Date.parse(e.t)) / 864e5})); }
+function defaultWindow() { const o = hist.slice(0, -1).find(e => (latestT() - Date.parse(e.t)) <= 7 * 864e5); return o ? o.t : (hist.length > 1 ? hist[hist.length - 2].t : null); }
+function applyWindow(t) {
+  const base = hist.find(e => e.t === t) || null; winEntry = base ? base.t : null; winHours = base ? Math.round((latestT() - Date.parse(base.t)) / 36e5) : 0;
+  const vold = new Map(), uold = new Map();
+  if (base) for (const [x, y, uid, pop] of base.cv) { vold.set(x + '|' + y, [uid, pop]); uold.set(uid, (uold.get(uid) || 0) + pop); }
+  const unew = new Map();
+  for (const v of turk) { const o = vold.get(v.x + '|' + v.y); v.d = o && o[0] === v.uid ? v.pop - o[1] : null; unew.set(v.uid, (unew.get(v.uid) || 0) + v.pop); }
+  for (const p of players) { const uid = p.vs[0].uid, o = uold.get(uid); p.d = base && o != null ? unew.get(uid) - o : null; p.stag = p.d != null && p.d <= 0 && winHours >= 40; }
+  D.atab.forEach(a => { const name = D.alliances[a[0]]; a[3] = base && base.a[name] != null ? a[2] - base.a[name] : null; });
+  D.window = winHours;
+}
+function windowSelect() {
+  const opts = windowOptions(); if (!opts.length) return '';
+  return `<div class="ctl">Karşılaştırma: <select id="winSel">${opts.map(o => `<option value="${o.t}"${o.t === winEntry ? ' selected' : ''}>son ${o.days.toFixed(1).replace('.', ',')} gün (${new Date(o.t).getUTCDate()}/${new Date(o.t).getUTCMonth() + 1})</option>`).join('')}</select></div>`;
+}
+function bindWindowSelect() { const s = $('winSel'); if (s) s.addEventListener('change', () => { applyWindow(s.value); buildPanel(); draw(); }); }
 function buildPanel() {
   const el = $('panel'); el.textContent = ''; $('legend').textContent = '';
   if (ext.tabs[tab]) ext.tabs[tab].build(el); else if (tab === 'players') panelPlayers(el); else if (tab === 'growth') panelGrowth(el); else if (tab === 'regions') panelRegions(el);
@@ -226,7 +246,8 @@ function panelPlayers(el) {
   }
 }
 function panelGrowth(el) {
-  el.innerHTML = `<p class="note">Klan oyuncularının toplam nüfus değişimi, son ${D.window} saat (günlük map.sql arşivi). "Durgun" = ≥40 saattir artış yok, AFK adayı olabilir. Başka ittifak oyuncuları için oyuncu bazlı veri yayınlanmıyor.</p>`;
+  el.innerHTML = windowSelect() + `<p class="note">Klan oyuncularının toplam nüfus değişimi, seçilen süre (şu an ${D.window} saat). "Durgun" = en az 40 saattir artış yok, AFK adayı olabilir. Başka ittifak oyuncuları için oyuncu bazlı veri yayınlanmıyor.</p>`;
+  bindWindowSelect();
   if (!D.window) { el.innerHTML += '<p class="note">Henüz karşılaştırılacak arşiv yok.</p>'; return; }
   const stag = players.filter(p => p.stag).length;
   el.innerHTML += `<p class="note"><b>${stag}</b> durgun oyuncu · toplam değişim <b class="${cls(players.reduce((a, p) => a + (p.d || 0), 0))}">${sgn(players.reduce((a, p) => a + (p.d || 0), 0))}</b></p>`;
@@ -277,7 +298,8 @@ function drawChart(name) {
   const last = pts[pts.length - 1]; g.textAlign = 'right'; g.fillStyle = GOLD; g.fillText(pct(last.a), w - R, Math.max(T + 8, Y(last.a) - 6)); g.textAlign = 'start';
 }
 function panelAllies(el) {
-  el.innerHTML = '<p class="note">Tüm ittifaklar (nüfus sırası). Satıra tıkla: köyleri haritada vurgulanır. "Yakın" = klan köylerine en yakın köyünün mesafesi. Δ son ' + D.window + ' saat.</p>';
+  el.innerHTML = windowSelect() + '<p class="note">Tüm ittifaklar (nüfus sırası). Satıra tıkla: köyleri haritada vurgulanır. "Yakın" = klan köylerine en yakın köyünün mesafesi. Δ seçilen sürede (' + D.window + ' saat).</p>';
+  bindWindowSelect();
   const t = document.createElement('table'); t.className = 't';
   t.innerHTML = '<tr><th>İttifak</th><th>Köy</th><th>Nüfus</th><th>Δ</th><th>Yakın</th></tr>';
   for (const a of D.atab.slice(0, 60)) {
@@ -384,7 +406,7 @@ window.addEventListener('resize', () => { resize(); if (tab === 'regions') drawC
 
 Promise.all([fetch('data.json').then(r => r.json()), fetch('history.json').then(r => r.json()).catch(() => [])]).then(([d, h]) => {
   D = d; hist = h;
-  turk = d.turk.map(a => ({x: a[0], y: a[1], p: a[2], n: a[3], pop: a[4], t: a[5], reg: a[6], cap: !!a[7], d: a[8]}));
+  turk = d.turk.map(a => ({x: a[0], y: a[1], p: a[2], n: a[3], pop: a[4], t: a[5], reg: a[6], cap: !!a[7], d: a[8], uid: a[9]}));
   const m = new Map();
   for (const v of turk) { if (!m.has(v.p)) m.set(v.p, {n: v.p, vs: []}); m.get(v.p).vs.push(v); }
   players = d.players.map(p => Object.assign({vs: m.get(p.n).vs}, p)).sort((a, b) => b.v - a.v || b.pop - a.pop);
@@ -395,6 +417,7 @@ Promise.all([fetch('data.json').then(r => r.json()), fetch('history.json').then(
   others = d.others.map(a => ({x: a[0], y: a[1], a: a[2], pop: a[3], pi: a[4], foreign: true}));
   for (const o of others) { let b = 1e9; for (const v of turk) { const dd = dist(o.x, o.y, v.x, v.y); if (dd < b) b = dd; } o.dClan = b; }
   buildRegionLayer(d);
+  if (hist.length > 1) applyWindow(defaultWindow());
   $('sub').textContent = `${turk.length} köy · ${players.length} oyuncu · map.sql ${d.stamp}`;
   buildPanel(); buildLegend(); setInfo(); threats(); resize(); fitEmpire(); draw();
 }).catch(err => { $('sub').textContent = 'Veri yüklenemedi: ' + err; });

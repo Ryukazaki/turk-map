@@ -128,7 +128,7 @@ turk = []
 for r in rows:
     if r['al'] != ALLY: continue
     o = vpop_old.get((r['x'], r['y']))
-    turk.append([r['x'], r['y'], r['p'], r['vn'], r['pop'], r['t'], r['reg'], 1 if r['cap'] else 0, (r['pop'] - o[1]) if o and o[0] == r['uid'] else None])
+    turk.append([r['x'], r['y'], r['p'], r['vn'], r['pop'], r['t'], r['reg'], 1 if r['cap'] else 0, (r['pop'] - o[1]) if o and o[0] == r['uid'] else None, r['uid']])
 tpl = collections.defaultdict(lambda: dict(v=0, pop=0, old=0, known=True))
 for r in rows:
     if r['al'] != ALLY: continue
