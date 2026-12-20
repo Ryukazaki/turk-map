@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>TÜRK Klan Haritası</title>
+<meta name="claude:search" content="Interactive world map of one alliance's villages on a Travian server. Pan and zoom, see territory borders of the regions the alliance dominates, village growth and stagnation, nearby foreign alliances, a travel-time reach circle and region control over time. Dark strategy-game style map.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <h1>TÜRK klan haritası</h1>
+    <p class="sub" id="sub">yükleniyor…</p>
+    <input id="q" type="search" placeholder="Oyuncu veya köy ara…" autocomplete="off">
+    <details id="layers">
+      <summary>Katmanlar</summary>
+      <div class="opts">
+        <label>Klan rengi:
+          <select id="colorBy">
+            <option value="player">Oyuncu</option>
+            <option value="growth">Büyüme (nüfus değişimi)</option>
+            <option value="region">Bölge</option>
+            <option value="tribe">Irk</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="oFill" checked> Bölge zemini</label>
+        <label><input type="checkbox" id="oBorders" checked> İmparatorluk sınırı</label>
+        <label><input type="checkbox" id="oRegNames" checked> Bölge isimleri</label>
+        <label><input type="checkbox" id="oAlly" checked> Diğerleri ittifak rengi</label>
+        <label><input type="checkbox" id="oOthers" checked> Diğer köyler</label>
+        <label><input type="checkbox" id="oNatar"> Natar</label>
+        <label><input type="checkbox" id="oLabels"> İsimler</label>
+        <label><input type="checkbox" id="oGrid" checked> Izgara</label>
+        <label class="wide"><input type="checkbox" id="oThreat"> Sınırdaki yabancı köyler: ≤ <input type="number" id="thrD" value="8" min="3" max="60" class="num"> alan, nüfus ≥ <input type="number" id="thrP" value="300" min="0" max="2000" step="50" class="num"></label>
+      </div>
+    </details>
+    <nav id="tabs">
+      <button data-tab="players" class="on">Oyuncular</button>
+      <button data-tab="growth">Büyüme</button>
+      <button data-tab="regions">Bölgeler</button>
+      <button data-tab="allies">İttifaklar</button>
+      <button data-tab="reach">Erişim</button>
+    </nav>
+    <div id="legend"></div>
+    <div id="panel"></div>
+  </aside>
+  <main id="stage">
+    <canvas id="cv"></canvas>
+    <div id="tip" hidden></div>
+    <div id="hud">
+      <button id="bFit" title="İmparatorluğu sığdır">Klan</button>
+      <button id="bIn">+</button>
+      <button id="bOut">−</button>
+    </div>
+    <div id="info"></div>
+  </main>
+</div>
+<script src="map.js"></script>
+</body>
+</html>
