@@ -1,5 +1,5 @@
 # TÜRK clan map (Travian BFB)
-Static site in `public/`. A GitHub Action (06:30 UTC daily) downloads the game's public `map.sql`, appends a small entry to `public/history.json` (region control, alliance totals, clan village sizes; used for growth and charts) and rebuilds `public/data.json` with `scripts/build_data.py`. The commit triggers a Vercel redeploy.
+Static site in `public/`. `data.json` holds the whole world; the alliance picker (default TÜRK) computes region control, the empire outline, members and the head-to-head view in the browser. A GitHub Action (06:30 UTC daily) downloads the game's public `map.sql`, appends a small entry to `public/history.json` (alliance totals, top alliances per region, clan village sizes; used for growth and charts) and rebuilds `public/data.json` with `scripts/build_data.py`. The commit triggers a Vercel redeploy.
 Vercel settings: Framework "Other", no build command, Output Directory `public`.
 
 ## Region control
