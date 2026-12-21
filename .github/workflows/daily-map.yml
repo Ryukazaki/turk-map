@@ -1,7 +1,8 @@
 name: Daily map refresh
 on:
   schedule:
-    - cron: '30 6 * * *'   # 06:30 UTC every day
+    - cron: '17 6 * * *'   # 06:17 UTC every day (off the busy :00/:30 marks)
+    - cron: '47 7 * * *'   # backup run: GitHub sometimes drops scheduled runs; the job is idempotent
   workflow_dispatch: {}
 permissions:
   contents: write
