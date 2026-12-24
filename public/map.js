@@ -16,7 +16,7 @@ const cls = n => n == null ? 'fl' : n > 0 ? 'up' : n < 0 ? 'dn' : 'fl';
 const cv = $('cv'), ctx = cv.getContext('2d');
 
 let D, hist = [], turk = [], players = [], others = [], regs = [], grid = null, fillCv = null;
-let ALLY = 'TÜRK', aIdx = 1, empire = [], ebox = [-100, -100, 100, 100], rgPop = [], rgTot = [], h2hOutline = null;
+let ALLY = '', aIdx = 1, empire = [], ebox = [-100, -100, 100, 100], rgPop = [], rgTot = [], h2hOutline = null;
 const h2h = {b: null, x: 10, bm: [], pairs: [], st: null, on: true};
 let view = {cx: 100, cy: 100, s: 4}, W = 0, H = 0, dpr = 1;
 let winEntry = null, winHours = 0;
@@ -27,7 +27,7 @@ const playerCol = new Map(), regionCol = new Map();
 const hue = i => `hsl(${Math.round((i * 137.508) % 360)} 70% 60%)`;
 const wrapD = (a, b) => { const d = Math.abs(a - b); return Math.min(d, WORLD - d); };
 const dist = (x1, y1, x2, y2) => Math.hypot(wrapD(x1, x2), wrapD(y1, y2));
-const isFriend = i => i > 0 && (D.alliances[i] === ALLY || (ALLY.startsWith('TÜRK') && D.alliances[i].startsWith('TÜRK')));
+const isFriend = i => i > 0 && (D.alliances[i] === ALLY || (ALLY === D.clan && D.friends.includes(D.alliances[i])));
 
 function colorOf(v) {
   const m = $('colorBy').value;
@@ -273,15 +273,15 @@ function panelGrowth(el) {
 }
 let showAllRegs = false;
 function panelRegions(el) {
-  el.innerHTML = `<p class="note">Bölge hakimiyeti. <b>Top-5 oranı</b> = ${esc(ALLY)} nüfusu / bölgedeki en güçlü 5 ittifakın toplam nüfusu (oyunun formülüne en yakın tahminimiz, >%50 = hakim). <b>Pay</b> = +N: hakimiyeti kaybetmeden önce tolerans, −N: hakim olmak için eksik nüfus (yaklaşık). ${ALLY === D.clan ? `<b>Oyun</b> = oyun tablosunun elle girilmiş değerleri (${esc(D.game_at)}), otomatik yenilenmez.` : ''}</p>
+  el.innerHTML = `<p class="note">Bölge hakimiyeti. <b>Top-5 oranı</b> = ${esc(ALLY)} nüfusu / bölgedeki en güçlü 5 ittifakın toplam nüfusu (oyunun formülüne en yakın tahminimiz, >%50 = hakim). <b>Pay</b> = +N: hakimiyeti kaybetmeden önce tolerans, −N: hakim olmak için eksik nüfus (yaklaşık). ${ALLY === D.game_for ? `<b>Oyun</b> = oyun tablosunun elle girilmiş değerleri (${esc(D.game_at)}), otomatik yenilenmez.` : ''}</p>
     <div class="ctl"><label><input type="checkbox" id="rgAll"${showAllRegs ? ' checked' : ''}> tüm bölgeler</label></div>`;
   $('rgAll').addEventListener('change', e => { showAllRegs = e.target.checked; buildPanel(); });
   const t = document.createElement('table'); t.className = 't';
-  t.innerHTML = '<tr><th>Bölge</th>' + (ALLY === D.clan ? '<th>Oyun</th>' : '') + '<th>Top-5</th><th>Nüfus</th><th>Pay</th></tr>';
+  t.innerHTML = '<tr><th>Bölge</th>' + (ALLY === D.game_for ? '<th>Oyun</th>' : '') + '<th>Top-5</th><th>Nüfus</th><th>Pay</th></tr>';
   const list = regs.filter(r => showAllRegs || r.ctrl || r.turk > 0).sort((a, b) => b.s5 - a.s5 || b.pop - a.pop);
   for (const r of list) {
     const tr = document.createElement('tr'); tr.className = 'cl' + (chartRegion === r.n ? ' on' : '');
-    tr.innerHTML = `<td>${r.ctrl ? '<span style="color:' + GOLD + '">●</span> ' : ''}${esc(r.n)}</td>${ALLY === D.clan ? `<td>${r.game != null ? pct(r.game) : '–'}</td>` : ''}<td>${pct(r.s5)}</td><td>${pct(r.ps)}</td><td class="${cls(r.margin)}">${r.turk > 0 || r.ctrl ? sgn(Math.round(r.margin)) : '–'}</td>`;
+    tr.innerHTML = `<td>${r.ctrl ? '<span style="color:' + GOLD + '">●</span> ' : ''}${esc(r.n)}</td>${ALLY === D.game_for ? `<td>${r.game != null ? pct(r.game) : '–'}</td>` : ''}<td>${pct(r.s5)}</td><td>${pct(r.ps)}</td><td class="${cls(r.margin)}">${r.turk > 0 || r.ctrl ? sgn(Math.round(r.margin)) : '–'}</td>`;
     tr.addEventListener('click', () => { chartRegion = r.n; view.cx = r.cx; view.cy = r.cy; view.s = Math.max(view.s, 6); draw(); buildPanel(); });
     t.appendChild(tr);
   }
@@ -299,7 +299,7 @@ function regionDetail(rg) {
     return `<tr><td>${a === aIdx ? '<b>' + esc(nm) + '</b>' : esc(nm)}</td><td>${e[1]}</td><td>${nf(e[0])}</td><td class="${cls(d)}">${sgn(d)}</td></tr>`;
   }).join('') + '</table>';
   const un = new Map();
-  for (const r of D.v) if (r[6] === i && (r[3] === 0 || (ALLY.startsWith('TÜRK') && D.alliances[r[3]].startsWith('TÜRK') && r[3] !== aIdx))) { const e = un.get(r[2]) || [0, 0]; e[0] += r[4]; e[1]++; un.set(r[2], e); }
+  for (const r of D.v) if (r[6] === i && (r[3] === 0 || (ALLY === D.clan && D.friends.includes(D.alliances[r[3]]) && r[3] !== aIdx))) { const e = un.get(r[2]) || [0, 0]; e[0] += r[4]; e[1]++; un.set(r[2], e); }
   const ul = [...un.entries()].sort((x, y) => y[1][0] - x[1][0]).slice(0, 6);
   if (ul.length) h += `<p class="note">Bölgede ittifaksız / dost ittifak oyuncuları (katılırlarsa payı yükseltir):</p><table class="t">` + ul.map(([p, e]) => `<tr><td>${esc(D.pl[p])}</td><td>${e[1]} köy</td><td>${nf(e[0])}</td></tr>`).join('') + '</table>';
   return h;
@@ -531,7 +531,7 @@ function setAlliance(name) {
   ALLY = name; aIdx = ai; sel = null; pinPlayer = null; hiAlly = -1; filter = ''; $('q').value = '';
   const st = regStatsFor(ai);
   regs.forEach((r, i) => {
-    const s = st[i], g = name === D.clan ? D.game[r.n] : null;
+    const s = st[i], g = name === D.game_for ? D.game[r.n] : null;
     Object.assign(r, {turk: s.t, tv: s.tv, pop: s.pop, vil: s.vil, s5: s.s5, ps: s.ps, top: s.top, top5: s.top5, margin: s.margin, ctrl: s.t > 0 && s.s5 > 50, game: g ? g[0] : null, gamepop: g ? g[1] : null});
   });
   const o = outlineFor(regs.map((r, i) => r.ctrl ? i + 1 : 0).filter(Boolean)); empire = o.segs; ebox = o.box;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build public/data.json (the whole world: villages, regions, borders) + public/history.json for the TÜRK map from the game's public map.sql.
+"""Build public/data.json (the whole world: villages, regions, borders) + public/history.json for the clan map from the game's public map.sql.
 Usage: python3 scripts/build_data.py map.sql public/data.json
 Alliance specific numbers (region control, empire outline, members) are computed in the browser, so any alliance can be shown.
 History (public/history.json, one entry per UTC date): alliance totals, top alliances per region, and the clan's own village pops (clan growth only; no per-player data for other alliances).
@@ -12,7 +12,8 @@ from snapshot import load_rows
 
 SEED = sys.argv[1] == '--seed'
 SRC, OUT = (sys.argv[2], None) if SEED else (sys.argv[1], sys.argv[2])
-ALLY = 'TÜRK'   # the clan: its own village pops are kept in the history for the growth view
+ALLY = 'SAD'   # the clan (since 24 Dec: SAD, TÜRK is merging into it): its own village pops are kept in the history for the growth view
+FRIEND_PREFIX = 'TÜRK'   # alliances merging into the clan count as friendly
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HISTOUT = os.path.join(ROOT, 'public', 'history.json') if SEED else os.path.join(os.path.dirname(OUT), 'history.json')
 NOW = datetime.datetime.strptime(sys.argv[3], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=datetime.timezone.utc) if SEED else datetime.datetime.now(datetime.timezone.utc)
@@ -101,7 +102,8 @@ for r in rows:
     V.append([r['x'], r['y'], pn[r['uid']], aidx[r['al']], r['pop'], r['t'], ridx[r['reg']], 1 if r['cap'] else 0, r['vn']])
 natar = [[r['x'], r['y']] for r in rows if r['p'] == 'Natars']
 game = {n: g for n, g in GAME.items()}
-data = dict(stamp=NOW.strftime('%d %b %Y, %H:%M UTC'), N=N, game_at=GAME_AT, clan=ALLY, game=game,
+friends = [a for a in alliances if a == ALLY or a.startswith(FRIEND_PREFIX)]
+data = dict(stamp=NOW.strftime('%d %b %Y, %H:%M UTC'), N=N, game_at=GAME_AT, clan=ALLY, friends=friends, game_for='TÜRK', game=game,
             alliances=alliances, pl=pl, pu=pu, v=V, natar=natar, regions=regions, rle=rle)
 json.dump(data, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
 print('wrote', OUT, len(V), 'villages;', len(regions), 'regions;', len(hist), 'history entries')
