@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Klan Haritası</title>
+<title>Clan map</title>
 <meta name="claude:search" content="Interactive world map of one alliance's villages on a Travian server. Pan and zoom, see territory borders of the regions the alliance dominates, village growth and stagnation, nearby foreign alliances, a travel-time reach circle and region control over time. Dark strategy-game style map.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="style.css">
@@ -10,39 +10,40 @@
 <body>
 <div id="app">
   <aside id="side">
-    <h1>Klan haritası</h1>
-    <select id="allySel" aria-label="İttifak seç"></select>
-    <p class="sub" id="sub">yükleniyor…</p>
-    <input id="q" type="search" placeholder="Oyuncu veya köy ara…" autocomplete="off">
+    <h1>Clan map</h1>
+    <div class="sub"><a href="tr.html" style="color:#8b949e">Türkçe</a></div>
+    <select id="allySel" aria-label="Select alliance"></select>
+    <p class="sub" id="sub">loading…</p>
+    <input id="q" type="search" placeholder="Search player or village…" autocomplete="off">
     <details id="layers">
-      <summary>Katmanlar</summary>
+      <summary>Layers</summary>
       <div class="opts">
-        <label>Klan rengi:
+        <label>Clan colour:
           <select id="colorBy">
-            <option value="player">Oyuncu</option>
-            <option value="growth">Büyüme (nüfus değişimi)</option>
-            <option value="region">Bölge</option>
-            <option value="tribe">Irk</option>
+            <option value="player">Player</option>
+            <option value="growth">Growth (pop change)</option>
+            <option value="region">Region</option>
+            <option value="tribe">Tribe</option>
           </select>
         </label>
-        <label><input type="checkbox" id="oFill" checked> Bölge zemini</label>
-        <label><input type="checkbox" id="oBorders" checked> İmparatorluk sınırı</label>
-        <label><input type="checkbox" id="oRegNames" checked> Bölge isimleri</label>
-        <label><input type="checkbox" id="oAlly" checked> Diğerleri ittifak rengi</label>
-        <label><input type="checkbox" id="oOthers" checked> Diğer köyler</label>
+        <label><input type="checkbox" id="oFill" checked> Region fill</label>
+        <label><input type="checkbox" id="oBorders" checked> Empire border</label>
+        <label><input type="checkbox" id="oRegNames" checked> Region names</label>
+        <label><input type="checkbox" id="oAlly" checked> Others by alliance colour</label>
+        <label><input type="checkbox" id="oOthers" checked> Other villages</label>
         <label><input type="checkbox" id="oNatar"> Natar</label>
-        <label><input type="checkbox" id="oLabels"> İsimler</label>
-        <label><input type="checkbox" id="oGrid" checked> Izgara</label>
-        <label class="wide"><input type="checkbox" id="oThreat"> Sınırdaki yabancı köyler: ≤ <input type="number" id="thrD" value="8" min="3" max="60" class="num"> alan, nüfus ≥ <input type="number" id="thrP" value="300" min="0" max="2000" step="50" class="num"></label>
+        <label><input type="checkbox" id="oLabels"> Names</label>
+        <label><input type="checkbox" id="oGrid" checked> Grid</label>
+        <label class="wide"><input type="checkbox" id="oThreat"> Foreign villages at the border: ≤ <input type="number" id="thrD" value="8" min="3" max="60" class="num"> fields, pop ≥ <input type="number" id="thrP" value="300" min="0" max="2000" step="50" class="num"></label>
       </div>
     </details>
     <nav id="tabs">
-      <button data-tab="players" class="on">Oyuncular</button>
-      <button data-tab="growth">Büyüme</button>
-      <button data-tab="regions">Bölgeler</button>
-      <button data-tab="allies">İttifaklar</button>
-      <button data-tab="h2h">Karşılaştır</button>
-      <button data-tab="reach">Erişim</button>
+      <button data-tab="players" class="on">Players</button>
+      <button data-tab="growth">Growth</button>
+      <button data-tab="regions">Regions</button>
+      <button data-tab="allies">Alliances</button>
+      <button data-tab="h2h">Compare</button>
+      <button data-tab="reach">Reach</button>
     </nav>
     <div id="legend"></div>
     <div id="panel"></div>
@@ -51,7 +52,7 @@
     <canvas id="cv"></canvas>
     <div id="tip" hidden></div>
     <div id="hud">
-      <button id="bFit" title="İmparatorluğu sığdır">Klan</button>
+      <button id="bFit" title="Fit the empire">Clan</button>
       <button id="bIn">+</button>
       <button id="bOut">−</button>
     </div>

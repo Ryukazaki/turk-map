@@ -1,16 +1,16 @@
 'use strict';
 // data.turk rows: [x, y, player, village, pop, tribe, region, isCapital, popChange|null]
 // data.others rows: [x, y, allianceIdx, pop, playerIdx]; data.atab rows: [allianceIdx, villages, pop, popChange|null, nearestFieldsToClan]
-const TRIBES = {1: 'Romalı', 2: 'Cermen', 3: 'Galyalı', 6: 'Mısırlı', 7: 'Hun', 8: 'Spartalı'};
+const TRIBES = {1: 'Roman', 2: 'Teuton', 3: 'Gaul', 6: 'Egyptian', 7: 'Hun', 8: 'Spartan'};
 const TRIBE_COL = {1: '#e5534b', 2: '#4ac26b', 3: '#58a6ff', 6: '#f0b429', 7: '#bc8cff', 8: '#ff7b72'};
 const ALLY_COL = ['#4a5666', '#5b8def', '#e07a5f', '#81b29a', '#d4a5e8', '#e9c46a', '#2ec4b6', '#ff8fab', '#a3b18a', '#c77dff', '#4cc9f0', '#f4a261', '#90be6d', '#b56576', '#6d9dc5'];
-const SPEEDS = [['Kuşatma (mancınık/koçbaşı) ~6', 6], ['Piyade ~14', 14], ['Süvari ~28', 28], ['Casus / hızlı süvari ~40', 40]];
+const SPEEDS = [['Siege (catapult/ram) ~6', 6], ['Infantry ~14', 14], ['Cavalry ~28', 28], ['Scout / fast cavalry ~40', 40]];
 const WORLD = 401, GOLD = '#f0b429';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const nf = n => n.toLocaleString('tr');
-const pct = n => '%' + String(n).replace('.', ',');
+const nf = n => n.toLocaleString('en-US');
+const pct = n => String(n) + '%';
 const sgn = n => n == null ? '–' : (n > 0 ? '+' : '') + nf(n);
 const cls = n => n == null ? 'fl' : n > 0 ? 'up' : n < 0 ? 'dn' : 'fl';
 const cv = $('cv'), ctx = cv.getContext('2d');
@@ -189,16 +189,16 @@ function pick(px, py) {
 }
 function describe(v) {
   if (v.foreign) {
-    const al = D.alliances[v.a] || 'ittifaksız';
-    return `<b>${esc(D.pnames[v.pi])}</b> · (${v.x}|${v.y})<br>${esc(al)} · nüfus ${nf(v.pop)}<br>${esc(ALLY)} köylerine en yakın: ${v.dClan.toFixed(1)} alan`;
+    const al = D.alliances[v.a] || 'no alliance';
+    return `<b>${esc(D.pnames[v.pi])}</b> · (${v.x}|${v.y})<br>${esc(al)} · pop ${nf(v.pop)}<br>Nearest ${esc(ALLY)} village: ${v.dClan.toFixed(1)} fields`;
   }
   const pl = players.find(p => p.n === v.p);
-  return `<b>${esc(v.p)}</b> · ${esc(v.n)} (${v.x}|${v.y})<br>${TRIBES[v.t] || '?'} · nüfus ${nf(v.pop)}${v.d != null ? ` (<span class="${cls(v.d)}">${sgn(v.d)}</span>)` : ''} · ${esc(v.reg)}${v.cap ? ' · başkent' : ''}` +
-    (pl ? `<br>${pl.v} köy · toplam ${nf(pl.pop)}${pl.d != null ? ` · <span class="${cls(pl.d)}">${sgn(pl.d)}</span>` : ''}` : '');
+  return `<b>${esc(v.p)}</b> · ${esc(v.n)} (${v.x}|${v.y})<br>${TRIBES[v.t] || '?'} · pop ${nf(v.pop)}${v.d != null ? ` (<span class="${cls(v.d)}">${sgn(v.d)}</span>)` : ''} · ${esc(v.reg)}${v.cap ? ' · capital' : ''}` +
+    (pl ? `<br>${pl.v} villages · total ${nf(pl.pop)}${pl.d != null ? ` · <span class="${cls(pl.d)}">${sgn(pl.d)}</span>` : ''}` : '');
 }
 function regionTip(rg, mx, my) {
-  const g = rg.game != null ? `<br>Oyun tablosu: <b>${pct(rg.game)}</b> (${nf(rg.gamepop)} halk)` : '';
-  return `<b>${esc(rg.n)}</b>${rg.ctrl ? ' · ' + esc(ALLY) + ' bölgesi' : ''}${g}<br>Top-5 ittifak oranı: <b>${pct(rg.s5)}</b> · nüfus payı ${pct(rg.ps)}<br>` +
+  const g = rg.game != null ? `<br>Game table: <b>${pct(rg.game)}</b> (${nf(rg.gamepop)} pop)` : '';
+  return `<b>${esc(rg.n)}</b>${rg.ctrl ? ' · ' + esc(ALLY) + ' region' : ''}${g}<br>Top-5 alliance share: <b>${pct(rg.s5)}</b> · pop share ${pct(rg.ps)}<br>` +
     rg.top5.map(a => `${esc(a[0])} ${pct(a[1])}`).join(' · ') + `<br><span style="color:#8b949e">${Math.round(mx)}|${Math.round(my)}</span>`;
 }
 function showTip(html, px, py) { const t = $('tip'); t.innerHTML = html; t.hidden = false; moveTip(px, py); }
@@ -208,8 +208,8 @@ const hideTip = () => { $('tip').hidden = true; };
 // ---------- info bar ----------
 function setInfo() {
   const shown = turk.filter(matches), pop = shown.reduce((a, v) => a + v.pop, 0);
-  let t = `<b>${shown.length}</b> köy · nüfus <b>${nf(pop)}</b>`;
-  if (sel) t += ` · seçili: <b>${esc(sel.p || D.pnames[sel.pi])}</b> (${sel.x}|${sel.y})`;
+  let t = `<b>${shown.length}</b> villages · pop <b>${nf(pop)}</b>`;
+  if (sel) t += ` · selected: <b>${esc(sel.p || D.pnames[sel.pi])}</b> (${sel.x}|${sel.y})`;
   $('info').innerHTML = t;
 }
 
@@ -232,7 +232,7 @@ function applyWindow(t) {
 }
 function windowSelect() {
   const opts = windowOptions(); if (!opts.length) return '';
-  return `<div class="ctl">Karşılaştırma: <select id="winSel">${opts.map(o => `<option value="${o.t}"${o.t === winEntry ? ' selected' : ''}>son ${o.days.toFixed(1).replace('.', ',')} gün (${new Date(o.t).getUTCDate()}/${new Date(o.t).getUTCMonth() + 1})</option>`).join('')}</select></div>`;
+  return `<div class="ctl">Compare with: <select id="winSel">${opts.map(o => `<option value="${o.t}"${o.t === winEntry ? ' selected' : ''}>last ${o.days.toFixed(1)} days (${new Date(o.t).getUTCDate()}/${new Date(o.t).getUTCMonth() + 1})</option>`).join('')}</select></div>`;
 }
 function bindWindowSelect() { const s = $('winSel'); if (s) s.addEventListener('change', () => { applyWindow(s.value); buildPanel(); draw(); }); }
 function buildPanel() {
@@ -254,18 +254,18 @@ function panelGrowth(el) {
   bindWindowSelect();
   if (ALLY !== D.clan) {
     const a = D.atab.find(x => x[0] === aIdx);
-    el.innerHTML += `<p class="note"><b>${esc(ALLY)}</b> toplam nüfus değişimi (seçilen süre ${D.window} saat): <b class="${cls(a && a[3])}">${sgn(a && a[3])}</b>. Oyuncu bazlı büyüme verisi yalnızca klanımız için yayınlanır.</p>`;
+    el.innerHTML += `<p class="note"><b>${esc(ALLY)}</b> total pop change (selected window ${D.window} h): <b class="${cls(a && a[3])}">${sgn(a && a[3])}</b>. Per-player growth data is published for our clan only.</p>`;
     return;
   }
-  el.innerHTML += `<p class="note">Klan oyuncularının toplam nüfus değişimi, seçilen süre (şu an ${D.window} saat). "Durgun" = en az 40 saattir artış yok, AFK adayı olabilir. Başka ittifak oyuncuları için oyuncu bazlı veri yayınlanmıyor.</p>`;
-  if (!D.window) { el.innerHTML += '<p class="note">Henüz karşılaştırılacak arşiv yok.</p>'; return; }
+  el.innerHTML += `<p class="note">Total pop change of clan players over the selected window (now ${D.window} h). "Stagnant" = no growth for at least 40 hours, possibly AFK. No per-player data is published for other alliances.</p>`;
+  if (!D.window) { el.innerHTML += '<p class="note">No archive to compare with yet.</p>'; return; }
   const stag = players.filter(p => p.stag).length;
-  el.innerHTML += `<p class="note"><b>${stag}</b> durgun oyuncu · toplam değişim <b class="${cls(players.reduce((a, p) => a + (p.d || 0), 0))}">${sgn(players.reduce((a, p) => a + (p.d || 0), 0))}</b></p>`;
+  el.innerHTML += `<p class="note"><b>${stag}</b> stagnant players · total change <b class="${cls(players.reduce((a, p) => a + (p.d || 0), 0))}">${sgn(players.reduce((a, p) => a + (p.d || 0), 0))}</b></p>`;
   const t = document.createElement('table'); t.className = 't';
-  t.innerHTML = '<tr><th>Oyuncu</th><th>Köy</th><th>Nüfus</th><th>Δ</th></tr>';
+  t.innerHTML = '<tr><th>Player</th><th>Vil.</th><th>Pop</th><th>Δ</th></tr>';
   for (const p of players.slice().sort((a, b) => (a.d == null) - (b.d == null) || (a.d || 0) - (b.d || 0))) {
     const tr = document.createElement('tr'); tr.className = 'cl' + (pinPlayer === p.n ? ' on' : '');
-    tr.innerHTML = `<td>${esc(p.n)}${p.stag ? '<span class="badge">durgun</span>' : ''}</td><td>${p.v}</td><td>${nf(p.pop)}</td><td class="${cls(p.d)}">${sgn(p.d)}</td>`;
+    tr.innerHTML = `<td>${esc(p.n)}${p.stag ? '<span class="badge">stagnant</span>' : ''}</td><td>${p.v}</td><td>${nf(p.pop)}</td><td class="${cls(p.d)}">${sgn(p.d)}</td>`;
     tr.addEventListener('click', () => { pinPlayer = pinPlayer === p.n ? null : p.n; if (pinPlayer) fitTo(p.vs, 60); buildPanel(); setInfo(); draw(); });
     t.appendChild(tr);
   }
@@ -273,11 +273,11 @@ function panelGrowth(el) {
 }
 let showAllRegs = false;
 function panelRegions(el) {
-  el.innerHTML = `<p class="note">Bölge hakimiyeti. <b>Top-5 oranı</b> = ${esc(ALLY)} nüfusu / bölgedeki en güçlü 5 ittifakın toplam nüfusu (oyunun formülüne en yakın tahminimiz, >%50 = hakim). <b>Pay</b> = +N: hakimiyeti kaybetmeden önce tolerans, −N: hakim olmak için eksik nüfus (yaklaşık). ${ALLY === D.game_for ? `<b>Oyun</b> = oyun tablosunun elle girilmiş değerleri (${esc(D.game_at)}), otomatik yenilenmez.` : ''}</p>
-    <div class="ctl"><label><input type="checkbox" id="rgAll"${showAllRegs ? ' checked' : ''}> tüm bölgeler</label></div>`;
+  el.innerHTML = `<p class="note">Region dominance. <b>Top-5 share</b> = ${esc(ALLY)} pop / combined pop of the five strongest alliances in the region (our closest estimate of the game's formula, >50% = dominant). <b>Margin</b> = +N: pop we can lose before losing dominance, −N: pop missing to dominate (approximate). ${ALLY === D.game_for ? `<b>Game</b> = values typed in by hand from the game's table (${esc(D.game_at)}), not refreshed automatically.` : ''}</p>
+    <div class="ctl"><label><input type="checkbox" id="rgAll"${showAllRegs ? ' checked' : ''}> all regions</label></div>`;
   $('rgAll').addEventListener('change', e => { showAllRegs = e.target.checked; buildPanel(); });
   const t = document.createElement('table'); t.className = 't';
-  t.innerHTML = '<tr><th>Bölge</th>' + (ALLY === D.game_for ? '<th>Oyun</th>' : '') + '<th>Top-5</th><th>Nüfus</th><th>Pay</th></tr>';
+  t.innerHTML = '<tr><th>Region</th>' + (ALLY === D.game_for ? '<th>Game</th>' : '') + '<th>Top-5</th><th>Pop</th><th>Margin</th></tr>';
   const list = regs.filter(r => showAllRegs || r.ctrl || r.turk > 0).sort((a, b) => b.s5 - a.s5 || b.pop - a.pop);
   for (const r of list) {
     const tr = document.createElement('tr'); tr.className = 'cl' + (chartRegion === r.n ? ' on' : '');
@@ -288,20 +288,20 @@ function panelRegions(el) {
   el.appendChild(t);
   const rg = regs.find(r => r.n === chartRegion) || regs[0];
   chartRegion = rg.n;
-  el.insertAdjacentHTML('beforeend', `<p class="note"><b>${esc(rg.n)}</b>: ${esc(ALLY)} payının zaman içindeki seyri (altın = top-5 oranı, gri = nüfus payı, kesikli = %50). Günde bir nokta eklenir.</p><canvas id="chart"></canvas>` + regionDetail(rg));
+  el.insertAdjacentHTML('beforeend', `<p class="note"><b>${esc(rg.n)}</b>: ${esc(ALLY)} share over time (gold = top-5 share, grey = pop share, dashed = 50%). One point per day.</p><canvas id="chart"></canvas>` + regionDetail(rg));
   requestAnimationFrame(() => drawChart(rg.n));
 }
 function regionDetail(rg) {
   const i = regs.indexOf(rg), base = hist.find(e => e.t === winEntry), bp = base && base.rp && base.rp[rg.n] ? Object.fromEntries(base.rp[rg.n][1]) : null;
   const al = [...rgPop[i].entries()].filter(([a]) => a > 0).sort((x, y) => y[1][0] - x[1][0]).slice(0, 8);
-  let h = `<table class="t"><tr><th>İttifak (bölge)</th><th>Köy</th><th>Nüfus</th><th>Δ</th></tr>` + al.map(([a, e]) => {
+  let h = `<table class="t"><tr><th>Alliance (region)</th><th>Vil.</th><th>Pop</th><th>Δ</th></tr>` + al.map(([a, e]) => {
     const nm = D.alliances[a], d = bp && bp[nm] != null ? e[0] - bp[nm] : null;
     return `<tr><td>${a === aIdx ? '<b>' + esc(nm) + '</b>' : esc(nm)}</td><td>${e[1]}</td><td>${nf(e[0])}</td><td class="${cls(d)}">${sgn(d)}</td></tr>`;
   }).join('') + '</table>';
   const un = new Map();
   for (const r of D.v) if (r[6] === i && (r[3] === 0 || (ALLY === D.clan && D.friends.includes(D.alliances[r[3]]) && r[3] !== aIdx))) { const e = un.get(r[2]) || [0, 0]; e[0] += r[4]; e[1]++; un.set(r[2], e); }
   const ul = [...un.entries()].sort((x, y) => y[1][0] - x[1][0]).slice(0, 6);
-  if (ul.length) h += `<p class="note">Bölgede ittifaksız / dost ittifak oyuncuları (katılırlarsa payı yükseltir):</p><table class="t">` + ul.map(([p, e]) => `<tr><td>${esc(D.pl[p])}</td><td>${e[1]} köy</td><td>${nf(e[0])}</td></tr>`).join('') + '</table>';
+  if (ul.length) h += `<p class="note">Players in the region without an alliance or in friendly alliances (their pop would raise our share if they joined):</p><table class="t">` + ul.map(([p, e]) => `<tr><td>${esc(D.pl[p])}</td><td>${e[1]} vil.</td><td>${nf(e[0])}</td></tr>`).join('') + '</table>';
   return h;
 }
 function drawChart(name) {
@@ -310,7 +310,7 @@ function drawChart(name) {
   const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
   const pts = hist.map(e => { const x = e.rp && e.rp[name]; if (!x) return null; const t = (x[1].find(a => a[0] === ALLY) || [0, 0])[1], S = x[1].slice(0, 5).reduce((q, a) => q + a[1], 0); return {t: Date.parse(e.t), a: S ? Math.round(1e4 * t / S) / 100 : 0, b: x[0] ? Math.round(1e3 * t / x[0]) / 10 : 0}; }).filter(Boolean);
   g.fillStyle = '#8b949e'; g.font = '10px system-ui';
-  if (!pts.length) { g.fillText('veri yok', 10, 20); return; }
+  if (!pts.length) { g.fillText('no data', 10, 20); return; }
   const lo = Math.max(0, Math.floor((Math.min(...pts.map(p => Math.min(p.a, p.b, 50))) - 5) / 5) * 5), hi = Math.min(100, Math.ceil((Math.max(...pts.map(p => Math.max(p.a, p.b, 50))) + 5) / 5) * 5);
   const L = 30, R = 8, T = 8, B = 18, t0 = pts[0].t, t1 = Math.max(pts[pts.length - 1].t, t0 + 36e5);
   const X = t => L + (t - t0) / (t1 - t0) * (w - L - R), Y = v => T + (hi - v) / (hi - lo) * (h - T - B);
@@ -324,14 +324,14 @@ function drawChart(name) {
   const last = pts[pts.length - 1]; g.textAlign = 'right'; g.fillStyle = GOLD; g.fillText(pct(last.a), w - R, Math.max(T + 8, Y(last.a) - 6)); g.textAlign = 'start';
 }
 function panelAllies(el) {
-  el.innerHTML = windowSelect() + '<p class="note">Tüm ittifaklar (nüfus sırası). Satıra tıkla: köyleri haritada vurgulanır, çift tıkla: o ittifakın haritasına geç. "Yakın" = ' + esc(ALLY) + ' köylerine en yakın köyünün mesafesi. Δ seçilen sürede (' + D.window + ' saat).</p>';
+  el.innerHTML = windowSelect() + '<p class="note">All alliances (by pop). Click a row to highlight its villages on the map, double-click to switch to that alliance\'s map. "Near" = distance of its closest village to ' + esc(ALLY) + ' villages. Δ over the selected window (' + D.window + ' h).</p>';
   bindWindowSelect();
   const t = document.createElement('table'); t.className = 't';
-  t.innerHTML = '<tr><th>İttifak</th><th>Köy</th><th>Nüfus</th><th>Δ</th><th>Yakın</th></tr>';
+  t.innerHTML = '<tr><th>Alliance</th><th>Vil.</th><th>Pop</th><th>Δ</th><th>Near</th></tr>';
   for (const a of D.atab.slice(0, 60)) {
     const tr = document.createElement('tr'); tr.className = 'cl' + (hiAlly === a[0] ? ' on' : '');
     const col = ALLY_COL[1 + (D.rank[a[0]] % 14)];
-    tr.innerHTML = `<td><span style="color:${col}">●</span> ${esc(D.alliances[a[0]])}${isFriend(a[0]) ? '<span class="badge">dost</span>' : ''}</td><td>${a[1]}</td><td>${nf(a[2])}</td><td class="${cls(a[3])}">${sgn(a[3])}</td><td>${a[4]}</td>`;
+    tr.innerHTML = `<td><span style="color:${col}">●</span> ${esc(D.alliances[a[0]])}${isFriend(a[0]) ? '<span class="badge">friend</span>' : ''}</td><td>${a[1]}</td><td>${nf(a[2])}</td><td class="${cls(a[3])}">${sgn(a[3])}</td><td>${a[4]}</td>`;
     tr.addEventListener('click', () => { hiAlly = hiAlly === a[0] ? -1 : a[0]; if (hiAlly >= 0) { const vs = others.filter(o => o.a === hiAlly); fitTo(vs, 50, true); } buildPanel(); draw(); });
     tr.addEventListener('dblclick', () => { $('allySel').value = D.alliances[a[0]]; setAlliance(D.alliances[a[0]]); });
     t.appendChild(tr);
@@ -354,10 +354,10 @@ function panelH2H(el) {
     const near = D.atab.filter(a => a[0] !== aIdx && !isFriend(a[0]) && a[2] > 3000).sort((a, b) => a[4] - b[4])[0];
     h2h.b = near ? D.alliances[near[0]] : null; h2hCompute();
   }
-  const opts = D.atab.filter(a => a[0] !== aIdx).map(a => `<option value="${esc(D.alliances[a[0]])}"${D.alliances[a[0]] === h2h.b ? ' selected' : ''}>${esc(D.alliances[a[0]])} · ${a[1]} köy</option>`).join('');
-  el.innerHTML = `<p class="note">İki ittifakı karşılaştır: ortak bölgeler ve birbirine ${h2h.x} alandan yakın köyler (cephe hattı). Mavi kesikli çizgi rakibin imparatorluk sınırı.</p>
+  const opts = D.atab.filter(a => a[0] !== aIdx).map(a => `<option value="${esc(D.alliances[a[0]])}"${D.alliances[a[0]] === h2h.b ? ' selected' : ''}>${esc(D.alliances[a[0]])} · ${a[1]} vil.</option>`).join('');
+  el.innerHTML = `<p class="note">Compare two alliances: shared regions and villages closer than ${h2h.x} fields to each other (front line). The blue dashed line is the rival's empire border.</p>
     <div class="ctl"><b>${esc(ALLY)}</b> ↔ <select id="hB">${opts}</select></div>
-    <div class="ctl">Cephe mesafesi ≤ <input type="number" id="hX" value="${h2h.x}" min="2" max="60"> alan <label><input type="checkbox" id="hOn"${h2h.on ? ' checked' : ''}> haritada</label></div><div id="hRes"></div>`;
+    <div class="ctl">Front distance ≤ <input type="number" id="hX" value="${h2h.x}" min="2" max="60"> fields <label><input type="checkbox" id="hOn"${h2h.on ? ' checked' : ''}> on map</label></div><div id="hRes"></div>`;
   $('hB').addEventListener('change', e => { h2h.b = e.target.value; h2hCompute(); buildPanel(); draw(); });
   $('hX').addEventListener('change', e => { h2h.x = Math.max(2, +e.target.value || 10); h2hCompute(); buildPanel(); draw(); });
   $('hOn').addEventListener('change', e => { h2h.on = e.target.checked; draw(); });
@@ -365,15 +365,15 @@ function panelH2H(el) {
   const bp = D.apop[bi], ap = D.apop[aIdx], bc = h2h.st.filter(q => q.t > 0 && q.s5 > 50).length, ac = regs.filter(r => r.ctrl).length;
   const fa = new Set(h2h.pairs.map(p => p.a)), fb = new Set(h2h.pairs.map(p => p.b));
   let h = `<table class="t"><tr><th></th><th>${esc(ALLY)}</th><th>${esc(h2h.b)}</th></tr>
-    <tr><td>Köy</td><td>${D.avil[aIdx]}</td><td>${D.avil[bi]}</td></tr><tr><td>Nüfus</td><td>${nf(ap)}</td><td>${nf(bp)}</td></tr>
-    <tr><td>Hakim bölge</td><td>${ac}</td><td>${bc}</td></tr><tr><td>Cephede köy (≤${h2h.x})</td><td>${fa.size}</td><td>${fb.size}</td></tr></table>`;
+    <tr><td>Villages</td><td>${D.avil[aIdx]}</td><td>${D.avil[bi]}</td></tr><tr><td>Pop</td><td>${nf(ap)}</td><td>${nf(bp)}</td></tr>
+    <tr><td>Dominated regions</td><td>${ac}</td><td>${bc}</td></tr><tr><td>Front villages (≤${h2h.x})</td><td>${fa.size}</td><td>${fb.size}</td></tr></table>`;
   const sh = regs.map((r, i) => ({r, a: regs[i], b: h2h.st[i]})).filter(x => x.a.turk > 0 && x.b.t > 0).sort((p, q) => (q.a.turk + q.b.t) - (p.a.turk + p.b.t));
-  h += `<p class="note">Ortak bölgeler (ikisi de köy sahibi):</p>` + (sh.length ? `<table class="t"><tr><th>Bölge</th><th>${esc(ALLY)}</th><th>${esc(h2h.b)}</th><th>Hakim</th></tr>` + sh.map(x => {
+  h += `<p class="note">Shared regions (both own villages):</p>` + (sh.length ? `<table class="t"><tr><th>Region</th><th>${esc(ALLY)}</th><th>${esc(h2h.b)}</th><th>Dominant</th></tr>` + sh.map(x => {
     const w = x.a.ctrl ? ALLY : x.b.s5 > 50 ? h2h.b : '–';
     return `<tr class="cl" data-r="${esc(x.r.n)}"><td>${esc(x.r.n)}</td><td>${nf(x.a.turk)} <span class="mut">${pct(x.a.s5)}</span></td><td>${nf(x.b.t)} <span class="mut">${pct(x.b.s5)}</span></td><td>${esc(w)}</td></tr>`;
-  }).join('') + '</table>' : '<p class="note">Ortak bölge yok.</p>');
-  h += `<p class="note">Cephe hattı: en yakın ${Math.min(40, h2h.pairs.length)} köy çifti (toplam ${h2h.pairs.length}). Tıkla: haritada göster.</p>` + (h2h.pairs.length ? `<table class="t"><tr><th>${esc(ALLY)}</th><th>${esc(h2h.b)}</th><th>Alan</th></tr>` + h2h.pairs.slice(0, 40).map((p, i) =>
-    `<tr class="cl" data-p="${i}"><td>${esc(p.a.p)}<br><span class="mut">${p.a.x}|${p.a.y} · ${nf(p.a.pop)}</span></td><td>${esc(p.b.p)}<br><span class="mut">${p.b.x}|${p.b.y} · ${nf(p.b.pop)}</span></td><td>${p.d.toFixed(1)}</td></tr>`).join('') + '</table>' : '<p class="note">Bu mesafede cephe köyü yok.</p>');
+  }).join('') + '</table>' : '<p class="note">No shared region.</p>');
+  h += `<p class="note">Front line: closest ${Math.min(40, h2h.pairs.length)} village pairs (total ${h2h.pairs.length}). Click to show on the map.</p>` + (h2h.pairs.length ? `<table class="t"><tr><th>${esc(ALLY)}</th><th>${esc(h2h.b)}</th><th>Fields</th></tr>` + h2h.pairs.slice(0, 40).map((p, i) =>
+    `<tr class="cl" data-p="${i}"><td>${esc(p.a.p)}<br><span class="mut">${p.a.x}|${p.a.y} · ${nf(p.a.pop)}</span></td><td>${esc(p.b.p)}<br><span class="mut">${p.b.x}|${p.b.y} · ${nf(p.b.pop)}</span></td><td>${p.d.toFixed(1)}</td></tr>`).join('') + '</table>' : '<p class="note">No front villages at this distance.</p>');
   R.innerHTML = h;
   R.querySelectorAll('tr[data-r]').forEach(tr => tr.addEventListener('click', () => { const r = regs.find(q => q.n === tr.dataset.r); chartRegion = r.n; view.cx = r.cx; view.cy = r.cy; view.s = Math.max(view.s, 6); draw(); }));
   R.querySelectorAll('tr[data-p]').forEach(tr => tr.addEventListener('click', () => { const p = h2h.pairs[+tr.dataset.p]; fitTo([p.a, p.b], 260); sel = p.a; setInfo(); draw(); }));
@@ -388,13 +388,13 @@ function drawH2H() {
   ctx.stroke();
 }
 function panelReach(el) {
-  el.innerHTML = '<p class="note">Seçili köyden (haritada bir köye tıkla) belirli sürede ulaşılabilen alan. Hızlar tahmini (sunucu x2, Turnuva Meydanı hariç); kendi hızını da yazabilirsin.</p>';
+  el.innerHTML = '<p class="note">Area reachable from the selected village (click a village on the map) in a given time. Speeds are estimates (server x2, no Tournament Square); you can enter your own speed.</p>';
   const c = document.createElement('div'); c.className = 'ctl';
-  c.innerHTML = `<select id="rSp">${SPEEDS.map(s => `<option value="${s[1]}"${s[1] === reach.speed ? ' selected' : ''}>${s[0]}</option>`).join('')}<option value="x">Özel</option></select>
-    <input type="number" id="rV" value="${reach.speed}" min="1" max="100" step="1" title="alan/saat"> alan/saat
-    <input type="number" id="rH" value="${reach.hours}" min="0.5" max="48" step="0.5"> saat
-    <label><input type="checkbox" id="rOn" ${reach.on ? 'checked' : ''}> çiz</label>
-    <label><input type="checkbox" id="rU" ${reach.union ? 'checked' : ''}> tüm ittifak köyleri</label>`;
+  c.innerHTML = `<select id="rSp">${SPEEDS.map(s => `<option value="${s[1]}"${s[1] === reach.speed ? ' selected' : ''}>${s[0]}</option>`).join('')}<option value="x">Custom</option></select>
+    <input type="number" id="rV" value="${reach.speed}" min="1" max="100" step="1" title="fields/hour"> fields/hour
+    <input type="number" id="rH" value="${reach.hours}" min="0.5" max="48" step="0.5"> hours
+    <label><input type="checkbox" id="rOn" ${reach.on ? 'checked' : ''}> draw</label>
+    <label><input type="checkbox" id="rU" ${reach.union ? 'checked' : ''}> all alliance villages</label>`;
   el.appendChild(c);
   const res = document.createElement('div'); res.id = 'rRes'; el.appendChild(res);
   const upd = () => { reach.speed = +$('rV').value || 1; reach.hours = +$('rH').value || 1; reach.on = $('rOn').checked; reach.union = $('rU').checked; reachResult(); draw(); };
@@ -405,11 +405,11 @@ function panelReach(el) {
 function reachResult() {
   const el = $('rRes'); if (!el) return;
   const rad = reach.speed * reach.hours, cs = reach.union ? turk : (sel ? [sel] : []);
-  if (!cs.length) { el.innerHTML = '<p class="note">Bir köy seç (haritada tıkla) ya da "tüm ittifak köyleri"ni işaretle.</p>'; return; }
+  if (!cs.length) { el.innerHTML = '<p class="note">Select a village (click it on the map) or tick "all alliance villages".</p>'; return; }
   const by = new Map(); let n = 0, p = 0;
   for (const o of others) { if (cs.some(c => dist(c.x, c.y, o.x, o.y) <= rad)) { const k = o.a; const e = by.get(k) || [0, 0]; e[0]++; e[1] += o.pop; by.set(k, e); n++; p += o.pop; } }
   const rows = [...by.entries()].sort((a, b) => b[1][1] - a[1][1]).slice(0, 12);
-  el.innerHTML = `<p class="note">Yarıçap <b>${rad.toFixed(1)}</b> alan · içinde <b>${n}</b> yabancı köy (nüfus ${nf(p)}).</p><table class="t"><tr><th>İttifak</th><th>Köy</th><th>Nüfus</th></tr>${rows.map(([a, e]) => `<tr><td>${esc(D.alliances[a] || 'ittifaksız')}</td><td>${e[0]}</td><td>${nf(e[1])}</td></tr>`).join('')}</table>`;
+  el.innerHTML = `<p class="note">Radius <b>${rad.toFixed(1)}</b> fields · <b>${n}</b> foreign villages inside (pop ${nf(p)}).</p><table class="t"><tr><th>Alliance</th><th>Vil.</th><th>Pop</th></tr>${rows.map(([a, e]) => `<tr><td>${esc(D.alliances[a] || 'no alliance')}</td><td>${e[0]}</td><td>${nf(e[1])}</td></tr>`).join('')}</table>`;
 }
 
 function buildLegend() {
@@ -417,7 +417,7 @@ function buildLegend() {
   let entries = [];
   if (m === 'region') entries = D.regionNames.map(r => [r, regionCol.get(r)]);
   else if (m === 'tribe') entries = Object.keys(TRIBES).map(k => [TRIBES[k], TRIBE_COL[k]]);
-  else if (m === 'growth') entries = [['artıyor', '#4ac26b'], ['durgun', '#9aa4b2'], ['düşüyor', '#ff7b72'], ['veri yok', '#566170']];
+  else if (m === 'growth') entries = [['growing', '#4ac26b'], ['flat', '#9aa4b2'], ['falling', '#ff7b72'], ['no data', '#566170']];
   for (const [n, c] of entries) { const s = document.createElement('span'); s.innerHTML = `<i style="background:${c}"></i>${esc(n)}`; el.appendChild(s); }
 }
 
@@ -553,14 +553,14 @@ function setAlliance(name) {
   applyWindow(hist.length > 1 ? defaultWindow() : null);
   chartRegion = (regs.filter(r => r.ctrl).sort((a, b) => b.pop - a.pop)[0] || regs.filter(r => r.turk > 0).sort((a, b) => b.turk - a.turk)[0] || regs[0]).n;
   h2h.b = null; h2hOutline = null; h2h.bm = []; h2h.pairs = [];
-  document.title = ALLY + ' Haritası'; document.querySelector('#side h1').textContent = ALLY + ' haritası';
-  $('sub').textContent = `${turk.length} köy · ${players.length} oyuncu · nüfus ${nf(turk.reduce((q, v) => q + v.pop, 0))} · map.sql ${D.stamp}`;
+  document.title = ALLY + ' map'; document.querySelector('#side h1').textContent = ALLY + ' map';
+  $('sub').textContent = `${turk.length} villages · ${players.length} players · pop ${nf(turk.reduce((q, v) => q + v.pop, 0))} · map.sql ${D.stamp}`;
   history.replaceState(null, '', name === D.clan ? location.pathname : '#a=' + encodeURIComponent(name));
   buildPanel(); buildLegend(); setInfo(); threats(); fitEmpire(); draw();
 }
 function buildAllySelect() {
   const sel = $('allySel'), ids = D.alliances.map((n, i) => i).filter(i => i > 0 && D.avil[i]).sort((a, b) => D.apop[b] - D.apop[a]);
-  sel.innerHTML = ids.map(i => `<option value="${esc(D.alliances[i])}">${esc(D.alliances[i])} · ${D.avil[i]} köy · ${nf(D.apop[i])}</option>`).join('');
+  sel.innerHTML = ids.map(i => `<option value="${esc(D.alliances[i])}">${esc(D.alliances[i])} · ${D.avil[i]} vil. · ${nf(D.apop[i])}</option>`).join('');
   sel.value = ALLY; sel.addEventListener('change', () => setAlliance(sel.value));
 }
 
@@ -568,7 +568,7 @@ Promise.all([fetch('data.json').then(r => r.json()), fetch('history.json').then(
   D = d; hist = h; initWorld(d);
   const want = decodeURIComponent((location.hash.match(/a=([^&]+)/) || [])[1] || ''); ALLY = want && d.alliances.includes(want) ? want : d.clan;
   buildAllySelect(); resize(); setAlliance(ALLY); $('allySel').value = ALLY;
-}).catch(err => { $('sub').textContent = 'Veri yüklenemedi: ' + err; });
+}).catch(err => { $('sub').textContent = 'Failed to load data: ' + err; });
 
 // Extension point: the private admin deployment adds admin.js (a tab with extra data behind a login). The public site has no such file.
 window.TurkMap = {

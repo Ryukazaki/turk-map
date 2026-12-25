@@ -21,7 +21,7 @@
       above: 'pay', pts: 'puan', popu: 'nüfus', ad: 'S+S', links: 'Veri ve değişim geçmişi', csv: 'points.csv (ham)', log: 'Değişim geçmişi (git)', built: 'Oluşturuldu', none: 'yok',
       needA: '+{x} nüfus veya +{y} S+S', safe: '{x} güvende'}
   };
-  let lang = (localStorage.getItem('scoreLang') || ((navigator.language || '').startsWith('tr') ? 'tr' : 'en'));
+  let lang = localStorage.getItem('scoreLang') || 'en';
   const t = k => T[lang][k];
   const fmt = (n, d) => n == null || isNaN(n) ? '–' : Number(n).toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US', {maximumFractionDigits: d || 0});
   const sgn = (n, d) => n == null || isNaN(n) ? '–' : (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n), d);
