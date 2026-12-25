@@ -14,3 +14,6 @@ Tab "Score" (direct link `/#score`) shows J0ker's SAD confederation rule: score 
 - `data/points.csv`: one row per in-game profile read (t, uid, name, alliance, pop, attack, defence). Attack and defence points are not in `map.sql`, so they are typed in every 1-2 days. Only append rows; the git history of this file is the public change log.
 - `scripts/build_score.py map.sql` (run by the daily Action) adds the day's pop to `public/score_pop.json`, lists SAD/TÜRK players nobody has read yet, and writes `public/score.json`.
 - The page shows rank change, gap to the cutoff (as score and as +pop or +attack/defence), pop trend projection to the review date, and the last read date per player.
+
+## Treasury tab (Treasury / Hazine)
+Tab "Treasury" (direct link `/#treasury`): what each helper sends so a player at Treasury level 10-19 reaches level 20. Static data in `public/treasury.js` (standard Treasury costs L11-L20); helper count, trip capacity and trips per helper are editable. No build step.
